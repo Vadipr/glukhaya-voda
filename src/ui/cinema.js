@@ -9,87 +9,6 @@ const Cinema = (() => {
   const coords=({x,y,z})=>[x,y,z];
 
   const scenes={
-    table:{
-      area:'entry',duration:8.30,
-      shots:[
-        {at:0,eye:[.36,1.73,15.11],target:[-1.66,1.23,17.13],edge:[.18,.03,.18],fov:48},
-        {at:1.45,eye:[-.80,1.57,16.15],target:[-1.82,1.17,16.96],edge:[.09,-.07,.08],fov:46},
-        {at:4.18,eye:[-.67,1.53,18.05],target:[-1.80,1.20,17.30],edge:[.07,.07,-.10],fov:44}
-      ],
-      lines:[[2.74,3.98,'План станции.'],[6.28,8.05,'И пистолет. Пригодится.']],
-      sounds:[[2.14,'paper'],[2.26,'pick'],[5.13,'pick'],[7.12,'cloth']],
-      pose(scene,t) {
-        const [x,z]=blend(scene.start,[-1.54,17.04+.17*ramp(t,3.43,4.45)],ramp(t,0,1.55));
-        const takingPlan=t<4.18;
-        const lift=takingPlan?ramp(t,2.16,2.77):ramp(t,5.13,5.94);
-        const putAway=takingPlan?ramp(t,3.19,3.87):ramp(t,6.73,7.62);
-        const grip=takingPlan?ramp(t,1.40,2.14)-ramp(t,3.87,4.15):ramp(t,4.28,5.10)-ramp(t,7.62,7.98);
-        const reach=coords(takingPlan?Station.spot.plan:Station.spot.pistol);
-        if(takingPlan) {
-          reach[0]+=.146;
-          reach[2]+=.066;
-        }
-        return {x,z,yaw:angle(scene.yaw,-1.59,ramp(t,0,1.17)),walk:.56*(ramp(t,0,.33)-ramp(t,1.18,1.60)),
-          inspect:.66*(grip-.66*lift*(1-putAway)), grip,
-          handTarget:blend(blend(reach,[x-.33,1.22,z+.13],lift),[x-.04,1.00,z+.22],putAway),
-          look:-.17*grip,itemPitch:takingPlan?lift*.53:.04+lift*.43,
-          heldItem:t>=2.16&&t<3.86?'plan':t>=5.13&&t<7.61?'pistol':null};
-      }
-    },
-    radio:{
-      area:'entry',duration:13.05,
-      shots:[
-        {at:0,eye:[-.61,1.48,18.60],target:[-1.76,1.24,17.74],edge:[.13,.08,-.11],fov:43},
-        {at:2.22,eye:[-.85,1.71,17.09],target:[-1.58,1.54,17.68],edge:[.06,-.02,-.12],fov:39},
-        {at:6.62,eye:[-1.21,1.56,18.33],target:[-1.72,1.34,17.81],edge:[.12,.06,-.06],fov:40},
-        {at:10.47,eye:[-.74,1.61,18.48],target:[-1.58,1.31,17.68],edge:[.14,.04,.18],fov:48}
-      ],
-      lines:[[2.42,4.17,'Прием? Меня кто-нибудь слышит?'],
-        [8.14,11.67,'Если я найду батарейки, то может быть смогу с кем-то связаться...']],
-      sounds:[[1.54,'pick'],[2.32,'cloth'],[7.29,'action'],[12.10,'cloth']],
-      pose(scene,t) {
-        const [x,z]=blend(scene.start,[-1.55,17.69],ramp(t,0,1.12));
-        const mouth=[x-.228,1.56,z+.120], ear=[x-.033,1.64,z+.192], inspect=[x-.37,1.26,z+.16];
-        let handTarget=blend(coords(Station.spot.radio),mouth,ramp(t,1.53,2.38));
-        handTarget=blend(handTarget,ear,ramp(t,4.19,4.94));
-        handTarget=blend(handTarget,inspect,ramp(t,6.17,7.13));
-        handTarget=blend(handTarget,[x+.041,1.009,z+.220],ramp(t,11.28,12.13));
-        return {x,z,yaw:angle(scene.yaw,-1.61,ramp(t,0,1.07)),walk:.45*(ramp(t,0,.22)-ramp(t,.83,1.14)),
-          handTarget,grip:ramp(t,.83,1.51)-ramp(t,12.13,12.55),
-          inspect:.54*(ramp(t,.80,1.38)-ramp(t,1.56,2.28))+.21*(ramp(t,6.33,7.12)-ramp(t,10.73,11.73)),
-          look:.23*(ramp(t,4.28,5.13)-ramp(t,6.19,7.24)),lookUp:-.23*(ramp(t,6.37,7.32)-ramp(t,10.41,11.47)),
-          heldItem:t>=1.54&&t<12.15?'radio':null,radioOnBelt:t>=12.15,radioOpen:ramp(t,7.14,7.52)-ramp(t,11.02,11.48),
-          itemYaw:angle(1.43,-1.59,ramp(t,6.02,7.22)),itemPitch:-.11+.30*ramp(t,6.02,7.22),
-          itemRoll:.26*ramp(t,4.19,4.94)-.43*ramp(t,6.17,7.13)};
-      }
-    },
-    batteries:{
-      area:'pharmacy',duration:12.60,
-      shots:[
-        {at:0,eye:[6.30,1.48,50.30],target:[5.43,1.19,50.00],edge:[-.18,.05,.07],fov:47},
-        {at:2.22,eye:[5.82,1.67,50.64],target:[5.43,1.48,49.94],edge:[.07,.02,.08],fov:44},
-        {at:8.20,eye:[6.45,1.61,50.22],target:[5.47,1.40,49.76],edge:[.10,.02,-.05],fov:48}
-      ],
-      sounds:[[1.13,'pick'],[2.30,'action'],[3.00,'radioTest'],[9.74,'cloth']],
-      lines:[[8.80,12.39,'Ничего, только какие-то странные помехи.\nНадо спуститься в подвал за усилителем сигнала.']],
-      pose(scene,t) {
-        const [x,z]=blend(scene.start,[5.48,49.83],ramp(t,0,.80));
-        const radio=[x+.12,1.27,z+.27], ear=[x+.195,1.62,z+.110], belt=[x+.218,.98,z+.047];
-        const listener=ramp(t,2.38,2.96)-ramp(t,8.19,9.28);
-        const stow=ramp(t,10.06,11.38);
-        const pickup=ramp(t,.82,1.12)-ramp(t,2.32,2.64);
-        const reaction=ramp(t,8.03,8.28)-ramp(t,8.89,9.19);
-        const left=blend(coords(Station.spot.batteries),[radio[0]-.066,radio[1]-.045,radio[2]-.026],ramp(t,1.13,2.30));
-        return {x,z,yaw:angle(scene.yaw,.04,ramp(t,0,.85)),walk:.32*(ramp(t,0,.22)-ramp(t,.57,.80)),
-          handTarget:blend(blend(radio,ear,listener),belt,stow),grip:ramp(t,.45,1.01)-ramp(t,11.34,11.75),
-          leftHandTarget:left,leftGrip:pickup,inspect:.59*pickup,
-          look:Math.sin((t-8.03)*13)*reaction*.45,shrug:ramp(t,8.43,8.78)-ramp(t,9.06,9.53),
-          heldItem:t<11.38?'radio':null,radioInHand:t<11.38,
-          radioOpen:ramp(t,.32,.88)-ramp(t,2.06,2.36),holdingBatteries:t>=1.13&&t<2.30,
-          batterySeated:t>=2.06,itemYaw:angle(Math.PI,.46,listener),itemPitch:-.19+listener*.25,
-          itemRoll:.14+.24*listener};
-      }
-    },
     blood:{
       area:'b',duration:7.22,
       shots:[
@@ -109,15 +28,15 @@ const Cinema = (() => {
     encounter:{
       area:'pump',duration:8.55,
       shots:[
-        {at:0,eye:[11.96,1.72,29.12],target:[11.27,.69,30.82],edge:[-.05,-.10,.26],fov:53},
-        {at:1.52,eye:[11.92,.38,30.17],target:[10.78,.16,31.66],edge:[-1.83,.49,2.38],targetEdge:[-1.94,.39,2.64],fov:49},
-        {at:5.24,eye:[10.52,1.02,33.02],target:[8.83,.61,34.03],edge:[-.25,.02,.17],fov:43}
+        {at:0,eye:[11.64,1.82,28.77],target:[11.49,1.21,31.25],edge:[0,0,0],fov:41},
+        {at:2.26,eye:[11.86,.68,32.40],target:[10.85,.03,33.16],edge:[0,0,0],fov:48,hideHero:true},
+        {at:5.31,eye:[10.08,1.50,34.35],target:[7.63,.65,34.46],edge:[0,0,0],fov:49}
       ],
       lines:[],
       sounds:[[.66,'step'],[2.20,'step'],[3.29,'step'],[6.28,'cloth']],
       pose(scene,t) {
-        const point=blend(scene.start,[11.27,31.20],ramp(t,.15,2.35));
-        const [x,z]=blend(point,[10.51,32.22],ramp(t,2.52,4.49));
+        const point=blend(scene.start,[11.33,31.44],ramp(t,.20,2.16));
+        const [x,z]=blend(point,[10.68,32.39],ramp(t,2.34,4.55));
         return {x,z,yaw:angle(scene.yaw,-.65,ramp(t,.20,3.50)),walk:.55*(ramp(t,.15,.59)-ramp(t,3.87,4.47)),
           look:.21*Math.sin(t*2.2)*(1-ramp(t,3.3,4.8)),lookUp:-.29*(1-ramp(t,4.72,5.71)),lamp:1};
       }
@@ -162,7 +81,7 @@ const Cinema = (() => {
   };
 
   function create(id,state,door=null) {
-    return {id,time:0,soundIndex:0,start:[state.x,state.z],yaw:state.yaw,door,amplifier:state.amplifier};
+    return {id,time:0,soundIndex:0,start:[state.x,state.z],yaw:state.yaw,door};
   }
 
   function doorFrame(scene,state) {
@@ -176,7 +95,7 @@ const Cinema = (() => {
       at:at(0,.17,1.07),fov:57,inspection:true,lamp:at(-.23,-.52,1.23),lampColor:state.light?[.26,.24,.17]:[0,0,0]};
     const actor={...state,x:actorPoint[0],z:actorPoint[2],yaw:angle(scene.yaw,facing,ramp(t,0,.44))};
     const pose={...Hero.createMotion(state.light),time:t,phase:t*8.15,walk:.69*(ramp(t,.29,.58)-ramp(t,1.07,1.35))};
-    return {shot,actor,pose,door:{gate,sign,opening:ramp(t,.14,.67)},line:'',mapVisible:true,pistolVisible:true};
+    return {shot,actor,pose,cameraKey:0,door:{gate,sign,opening:ramp(t,.14,.67)},line:''};
   }
 
   function sample(scene,state) {
@@ -191,13 +110,8 @@ const Cinema = (() => {
     const shot={...base,eye,at:aim,fov:active.fov,atmosphere:[.68,.016,0,.47],inspection:true,
       lamp:eye,lampColor:state.light?[.38,.34,.24]:[.053,.052,.044]};
     if(scene.id==='encounter') {
-      shot.lamp=[9.58,1.85,34.10];
+      shot.lamp=[9.27,1.85,34.13];
       shot.lampColor=[.53,.61,.45];
-    }
-    if(scene.id==='batteries') shot.lampColor=[.71,.59,.43];
-    if(scene.id==='table'||scene.id==='radio') {
-      shot.lamp=[-1.22,1.87,17.13];
-      shot.lampColor=[.67,.53,.42];
     }
     const {x,z,yaw,...rest}=data.pose(scene,t);
     const light=Boolean(rest.lamp??state.light);
@@ -206,10 +120,8 @@ const Cinema = (() => {
     const monster=scene.id==='encounter' ? {...(state.enemies?.[0]??Station.spot.first),kind:'floor',lift:0,
       yaw:Station.spot.first.yaw,headTurn:2.36*ramp(t,6.27,8.12)} : null;
     const rummage=monster&&!monster.dead ? 1-ramp(t,6.06,6.82) : 0;
-    let line=data.lines.find(([a,b])=>t>=a&&t<b)?.[2]??'';
-    if(line&&scene.id==='batteries'&&scene.amplifier) line='Ничего, только какие-то странные помехи.\nПопробую подключить усилитель.';
-    const frame={shot,actor,pose,monster,rummage,line,
-      mapVisible:scene.id!=='table'||t<2.16,pistolVisible:scene.id!=='table'||t<5.13,radioVisible:scene.id!=='radio'||t<1.54};
+    const line=data.lines.find(([a,b])=>t>=a&&t<b)?.[2]??'';
+    const frame={shot,actor,pose,monster,rummage,line,cameraKey:active.at};
     if(active.hideHero) frame.showHero=false;
     if(scene.id==='fuse') {
       frame.change=t>=1.66&&t<3.74?'empty':null;
@@ -226,6 +138,57 @@ const Cinema = (() => {
       frame.showHero=shot.area==='pump';
     }
     return frame;
+  }
+
+  function protectCamera(scene,frame,enemies=[]) {
+    const {shot,actor,monster,door,cameraKey}=frame;
+    const cast=(a,b,clear)=>{
+      const count=Math.ceil(Math.hypot(...a.map((value,i)=>value-b[i]))/.085);
+      for(let i=1;i<=count;i++) if(!clear(blend(a,b,i/count))) return false;
+      return true;
+    };
+    const actors=[
+      ...(frame.showHero!==false?[[actor.x,actor.y??Station.heightAt(actor.x,actor.z),actor.z,.49,1.94]]:[]),
+      ...(monster?[[monster.x,Station.heightAt(monster.x,monster.z),monster.z,.72,1.21]]:[])
+    ];
+    if(door) {
+      for(const enemy of enemies) {
+        const ground=Station.heightAt(enemy.x,enemy.z);
+        const ceiling=enemy.kind==='ceiling'&&(enemy.lift??0)>.55;
+        const bottom=ceiling?Station.ceilingAt(enemy.x,enemy.z)-1.22:ground;
+        actors.push([enemy.x,bottom,enemy.z,ceiling?.88:.64,ceiling?1.32:enemy.motion==='standing'?1.84:1.16]);
+      }
+    }
+    const safe=point=>Station.cinemaClear(point,door)&&actors.every(([x,y,z,radius,top])=>
+      point[1]<y-.18||point[1]>y+top||Math.hypot(point[0]-x,point[2]-z)>radius);
+    const previous=scene.camera?.key===cameraKey?scene.camera.eye:null;
+    const [x,y,z]=shot.eye;
+    const continuous=point=>safe(point)&&(!previous||!safe(previous)||cast(previous,point,safe));
+    let eye=continuous(shot.eye)?shot.eye:null;
+    let alternate=null;
+    if(!eye) {
+      search: for(const dy of [0,.24,.50,-.22,.84]) for(const radius of [.28,.58,.94,1.32,1.82]) {
+        for(let i=0;i<8;i++) {
+          const angle=i*Math.PI/4, point=[x+radius*Math.cos(angle),y+dy,z+radius*Math.sin(angle)];
+          if(!safe(point)) continue;
+          alternate??=point;
+          if(continuous(point)) { eye=point; break search; }
+        }
+      }
+    }
+    if(!eye) eye=previous&&safe(previous)?previous:alternate;
+    if(!eye) {
+      const [left,right,near,far]=Station.rooms[shot.area].bounds;
+      for(let row=1;row<=5&&!eye;row++) for(let col=1;col<=5&&!eye;col++) {
+        const x=left+(right-left)*col/6, z=near+(far-near)*row/6;
+        const point=[x,Station.heightAt(x,z)+1.62,z];
+        if(safe(point)) eye=point;
+      }
+    }
+    if(!eye) return shot;
+    scene.camera={key:cameraKey,eye};
+    const lamp=shot.lamp===shot.eye?eye:shot.lamp;
+    return {...shot,eye,lamp};
   }
 
   function advance(scene,dt,playSound) {
@@ -248,5 +211,5 @@ const Cinema = (() => {
     return sample(scene,state).actor;
   }
 
-  return {create,sample,advance,end};
+  return {create,sample,protectCamera,advance,end};
 })();

@@ -253,22 +253,43 @@ const Hero = (() => {
     }
   }
 
-  function drape(mesh,root,hip,pose,outside) {
+  function drape(mesh,root,hip,pose,outside,steps) {
     const rows=[
-      [hip+.08,.201,.133,-.015], [hip-.115,.258,.167,-.025], [hip-.306,.337,.221,-.067],
-      [hip-.492,.420,.256,-.104], [hip-.665,.505,.319,-.151]
+      [hip+.154,.193,.144,-.016], [hip+.074,.216,.164,-.020], [hip-.100,.281,.189,-.036],
+      [hip-.290,.322,.232,-.083], [hip-.480,.376,.266,-.128], [hip-.665,.441,.305,-.158]
     ];
     const flutter=Math.sin(pose.time*7.1)+Math.sin(pose.time*4.3)*.51;
     const panels=10, folds=[0,.012,-.006,.021,-.011,.012,-.005,.015,-.012,.009,0];
-    const grid=rows.map(([y,wide,deep,back],j)=>Array.from({length:panels+1},(_,i)=> {
-      const t=i/panels, hang=j/(rows.length-1);
-      const open=.75+hang*.27, angle=open+t*(TAU-2*open);
-      const swing=(pose.turn*-.105+Math.sin(pose.phase-.8)*pose.walk*.095+flutter*(outside?.020:.007))*hang**1.45;
-      const trail=(pose.run*.26+pose.walk*.070-pose.back*.145)*hang**1.28;
-      const hem=hang**3*(.044*Math.cos(angle)+flutter*.013+pose.run*.096);
-      const ripple=folds[i]*hang;
-      return point(root,[Math.sin(angle)*(wide+ripple)+swing,y+hem,back+Math.cos(angle)*(deep+ripple)-trail]);
-    }));
+    const grid=rows.map(([y,wide,deep,back],j)=>{
+      // Expand the cloth over the swept profile of both legs for each row.
+      const low=(rows[j+1]?.[0]??y)-.15, high=(rows[j-1]?.[0]??y)+.15;
+      let side=0, rear=0;
+      for(const {start,knee,foot} of steps) {
+        for(const [a,b,radius] of [[start,knee,.158],[knee,foot,.106],[foot,add(foot,[0,-.12,-.055]),.085]]) {
+          const samples=[a,b];
+          for(const limit of [low,high]) {
+            if(limit>Math.min(a[1],b[1])&&limit<Math.max(a[1],b[1])) samples.push(between(a,b,(limit-a[1])/(b[1]-a[1])));
+          }
+          for(const [x,height,z] of samples) if(height>=low&&height<=high) {
+            side=Math.max(side,Math.abs(x)+radius);
+            rear=Math.min(rear,z-radius);
+          }
+        }
+      }
+      return Array.from({length:panels+1},(_,i)=>{
+        const t=i/panels, hang=j/(rows.length-1);
+        const open=.76+hang*.38, angle=open+t*(TAU-2*open);
+        const swing=(pose.turn*-.075+Math.sin(pose.phase-.8)*pose.walk*.044+flutter*(outside?.014:.006))*hang**1.45;
+        const trail=(pose.run*.18+pose.walk*.040)*hang**1.28;
+        const hem=hang**3*(.035*Math.cos(angle)+flutter*.010+pose.run*.062);
+        const ripple=folds[i]*hang;
+        const lateral=Math.sin(angle), depth=Math.cos(angle);
+        const collar=j===0;
+        const width=collar?wide:Math.max(wide,side*1.48+Math.abs(swing)+.023);
+        const clearance=collar?deep:Math.max(deep,(back-trail-rear+.043)*1.48);
+        return point(root,[lateral*(width+ripple)+swing,y+hem,back-trail+depth*((depth<0?clearance:deep)+ripple)]);
+      });
+    });
 
     for(let j=1;j<grid.length;j++) {
       for(let i=0;i<panels;i++) {
@@ -293,38 +314,67 @@ const Hero = (() => {
     for(let i=1;i<hem.length;i++) mesh.tube(hem[i-1],hem[i],.004,.004,color.fold,4,fabric,false);
   }
 
-  function legs(mesh,root,hip,shift,pose) {
-    for(const [i,side] of [-1,1].entries()) {
+  function legPose(hip,shift,pose) {
+    return [-1,1].map((side,i)=>{
       const wave=((pose.phase/TAU+i*.5)%1+1)%1;
-      const contact=mix(.62,.54,pose.run);
-      const liftTime=clamp((wave-contact)/(1-contact));
-      const travel=wave<contact ? 1-2*wave/contact : -Math.cos(liftTime*Math.PI);
-      const swing=Math.sin(liftTime*Math.PI);
-      const stride=mix(.259,.366,pose.run)*(1-pose.back*1.83);
-      const stepZ=pose.walk*travel*stride+pose.turn*(1-pose.walk)*side*.074*travel;
-      const height=swing**1.25*(pose.walk*(.081+pose.run*.183)+Math.abs(pose.turn)*(1-pose.walk)*.065);
-      const target=[side*(.114+.018*pose.run)+pose.turn*(1-pose.walk)*side*.023*travel,.165+height,side*.030+stepZ];
+      const contact=mix(.63,.35,pose.run);
+      const recovery=clamp((wave-contact)/(1-contact));
+      const forwardRecovery=Math.pow(recovery,1+.31*pose.run);
+      const travel=wave<contact?1-2*wave/contact:-Math.cos(forwardRecovery*Math.PI);
+      const lift=Math.sin(recovery*Math.PI);
+      const stride=mix(.247,.455,pose.run)*(1-pose.back*1.78)*(1-(pose.critical??0)*.24);
+      const stepZ=pose.walk*travel*stride+pose.turn*(1-pose.walk)*side*.064*travel;
+      const heelLift=Math.sin(Math.PI*Math.pow(recovery,1-.38*pose.run));
+      const heel=heelLift**1.2*(pose.walk*(.081+pose.run*.355)+Math.abs(pose.turn)*(1-pose.walk)*.061);
+      const stagger=(pose.stumble??0);
+      const target=[side*(.114+.024*pose.run+.055*stagger),.162+heel,side*.025+stepZ-side*.16*stagger];
       const start=[side*.105+shift,hip-.027,0];
-      const [knee,foot]=bend(start,target,[side*.035,0,1],.365,.374);
+      let [knee,foot]=bend(start,target,[side*.035,0,1],.365,.374);
+      if(pose.kneel>0) {
+        knee=between(knee,[side*.125,.091,.24+pose.fall*.06],pose.kneel);
+        foot=between(foot,[side*.14,.115,-.105+pose.fall*.04],pose.kneel);
+      }
+      const toe=wave<contact?pose.run*(wave/contact)**3*.37:lift*Math.cos(recovery*Math.PI)*(.25+.55*pose.run);
+      return {start,knee,foot,toe:toe-(pose.kneel??0)*.71,side};
+    });
+  }
+
+  function legs(mesh,root,steps,pose) {
+    for(const [i,{start,knee,foot,toe,side}] of steps.entries()) {
       const model=parts.legs[i];
       attach(mesh,model.thigh,limb(root,start,knee));
       attach(mesh,model.shin,limb(root,knee,foot));
-      attach(mesh,model.boot,joint(root,foot,-swing*Math.cos(liftTime*Math.PI)*(.17+pose.run*.26),side*.085+pose.turn*.12));
+      attach(mesh,model.boot,joint(root,foot,toe,side*.085+pose.turn*.12));
     }
   }
 
   function arms(mesh,torso,root,state,pose) {
     let muzzle, rightHand, leftHand;
+    const gunGrip=[.058,.355,.409-pose.recoil*.065];
+    const delta=pose.aimPoint&&sub(pose.aimPoint,point(torso,gunGrip));
+    const offsetYaw=delta?Math.atan2(delta[0],delta[2])-state.yaw:0;
+    const aimYaw=Math.atan2(Math.sin(offsetYaw),Math.cos(offsetYaw));
+    const aimPitch=delta?clamp(Math.atan2(-delta[1],Math.hypot(delta[0],delta[2])),-.9,.65):.08;
+    gunGrip[0]+=Math.sin(aimYaw)*.16;
+    gunGrip[1]-=Math.sin(aimPitch)*.225;
+    const sweep=pose.swing??0;
+    const pipeGrip=[.29-.17*Math.sin(Math.PI*sweep),.13+.34*Math.sin(Math.PI*sweep),.21+.20*Math.sin(sweep*TAU-.95)];
+    const pipeFacing=state.yaw+1.16-2.22*sweep;
+    const pipeAxis=[Math.sin(pipeFacing)*.69,.64,Math.cos(pipeFacing)*.69];
     for(const [i,side] of [-1,1].entries()) {
-      const aim=side===1 ? pose.gun : 0;
+      const aim=pose.gun;
       const reach=side===1 ? pose.reach : 0;
       const swing=-Math.sin(pose.phase)*side*pose.walk*(1-pose.back*1.75);
       const push=pose.push, stagger=pose.flinch;
       const shoulder=[side*(.200+(pose.shrug??0)*.021),.448+(pose.shrug??0)*.068,.006];
       const elbowPole=[side*.40,-.73,-.60], gripAnchor=[0,-.076,.016];
-      let target=[side*(.254-aim*.095-reach*.086+stagger*.080),-.035+pose.run*(.133+swing*.087)+push*.400+aim*.311+reach*.057,
-        .027+swing*(.157+pose.run*.133)*(1-aim*.84)+push*.335+aim*(.438-pose.recoil*.065)+reach*.38];
-      const handTarget=side===1?pose.handTarget:pose.leftHandTarget;
+      let target=[side*(.250-reach*.086+stagger*.080),-.035+pose.run*(.229+swing*.092)+push*.400+reach*.057,
+        .027+swing*(.151+pose.run*.174)+push*.335+reach*.38];
+      if(side===-1&&pose.critical>0) target=between(target,[.045,.082,.177],pose.critical);
+      const grip=side===1?gunGrip:add(gunGrip,[-.061,-.045,.024]);
+      const combatGrip=aim>.001?point(torso,grip):side===1&&pose.pipe>.001?point(torso,pipeGrip):null;
+      const sceneGrip=side===1?pose.handTarget:pose.leftHandTarget;
+      const handTarget=sceneGrip??combatGrip;
       if(handTarget) {
         const delta=sub(handTarget,torso.origin);
         const contact=[dot(delta,torso.a),dot(delta,torso.b),dot(delta,torso.c)];
@@ -333,7 +383,7 @@ const Hero = (() => {
           const [elbow,hand]=bend(shoulder,wrist,elbowPole,.263,.245);
           wrist=sub(contact,direction(limb(identity,elbow,hand),gripAnchor));
         }
-        target=between(target,wrist,(side===1?pose.grip:pose.leftGrip)??1);
+        target=between(target,wrist,sceneGrip?((side===1?pose.grip:pose.leftGrip)??1):Math.max(aim,side===1?(pose.pipe??0):0));
       }
       if(side===-1&&pose.guard) target=between(target,[.012,.714,.235],pose.guard);
       const [elbow,hand]=bend(shoulder,target,elbowPole,.263,.245);
@@ -344,15 +394,12 @@ const Hero = (() => {
       attach(mesh,arm.hand,palm);
       if(side===1) rightHand=point(palm,gripAnchor);
       else leftHand=point(palm,gripAnchor);
-      if(side===1&&(aim>.34 || pose.showGun)) {
-        const handle=add(point(torso,hand),direction(root,[.016,-.002,.048]));
-        const delta=pose.aimPoint && sub(pose.aimPoint,handle);
-        const directionYaw=delta ? Math.atan2(delta[0],delta[2]) : state.yaw;
-        const turn=Math.atan2(Math.sin(directionYaw-state.yaw),Math.cos(directionYaw-state.yaw));
-        const pitch=delta ? Math.atan2(handle[1]+.05-pose.aimPoint[1],Math.hypot(delta[0],delta[2])) : .02;
-        muzzle=Props.pistol(mesh,...handle,state.yaw+turn*aim,0,mix(.37,pitch,aim)-pose.recoil*.37,state.ammo);
-      }
     }
+    if(pose.gun>.21&&rightHand) {
+      const handle=add(rightHand,direction(root,[0,.037,.086]));
+      muzzle=Props.pistol(mesh,...handle,state.yaw+aimYaw*pose.gun,0,mix(.51,aimPitch,pose.gun)-pose.recoil*.24);
+    }
+    if(pose.pipe>.29&&rightHand) Props.pipe(mesh,rightHand,pipeAxis);
     const mount=point(torso,[-.112,.386,.134]);
     mesh.box(...mount,.074,.108,.040,color.trim,gloss,state.yaw);
     const tracking=pose.aimPoint&&pose.gun>.18 ? sub(pose.aimPoint,mount) : null;
@@ -371,10 +418,10 @@ const Hero = (() => {
   }
 
   function createMotion(light) {
-    return {time:0,phase:0,walk:0,run:0,back:0,turn:0,lamp:Number(light),push:0,flinch:0,gun:0,recoil:0,inspect:0,look:0,reach:0};
+    return {time:0,phase:0,walk:0,run:0,back:0,turn:0,lamp:Number(light),push:0,flinch:0,gun:0,pipe:0,swing:0,critical:0,stumble:0,recoil:0,inspect:0,look:0,reach:0};
   }
 
-  function motion(pose,dt,{distance,running,forward,turn,light,shove,hurt,armed=false,recoil=0}) {
+  function motion(pose,dt,{distance,running,forward,turn,light,stumble=0,armed=false,pipe=false,swing=0,recoil=0,critical=false}) {
     const moving=distance>.0003, blend=1-Math.exp(-dt*12);
     pose.time+=dt;
     pose.walk=mix(pose.walk,Number(moving),blend);
@@ -384,28 +431,37 @@ const Hero = (() => {
     pose.lamp=mix(pose.lamp,Number(light),1-Math.exp(-dt*10));
     pose.gun=mix(pose.gun,Number(armed),1-Math.exp(-dt*12));
     pose.recoil=recoil;
+    pose.pipe=mix(pose.pipe,Number(pipe),blend);
+    pose.critical=mix(pose.critical,Number(critical),blend);
+    pose.stumble=stumble;
+    pose.swing=swing;
     const previous=pose.phase;
-    pose.phase+=(moving ? distance*TAU/(running ? 1.73 : forward<0 ? .91 : 1.22) : Math.abs(turn)*dt*7.2);
+    pose.phase+=(moving ? distance*TAU/(running ? 1.60 : forward<0 ? .91 : critical ? 1.04 : 1.22) : Math.abs(turn)*dt*7.2);
     if(pose.phase>TAU*1024) pose.phase-=TAU*1024;
-    const push=clamp((.62-shove)/.62), flinch=clamp((.91-hurt)/.65);
-    pose.push=shove>0 ? Math.sin(Math.PI*push**.61)**2 : 0;
-    pose.flinch=hurt>0 ? Math.sin(Math.PI*flinch**.48)**2 : 0;
+    pose.flinch=stumble;
     return moving && Math.floor(previous/Math.PI)!==Math.floor(pose.phase/Math.PI);
   }
 
   function draw(mesh,state,pose,outside) {
     const first=mesh.data.length;
     const phase=pose.phase, breath=Math.sin(pose.time*2.65);
-    const bob=Math.cos(phase*2+.38)*pose.walk*(.012+pose.run*.012);
+    const bob=Math.cos(phase*2+.48)*pose.walk*(.011+pose.run*.030);
     const shift=Math.sin(phase)*pose.walk*.013;
-    const hip=.919+bob+breath*.004-pose.walk*.044-pose.run*.049-pose.push*.039-pose.flinch*.045-pose.inspect*.112;
+    const ease=(start,end)=>{
+      const t=clamp(((pose.death??0)-start)/(end-start));
+      return t*t*(3-2*t);
+    };
+    const kneel=ease(.10,.77), fall=ease(.83,1.58);
+    if(kneel>0) pose={...pose,kneel,fall,push:.43*fall*(1-.38*fall),guard:.31*fall};
+    const hip=.919-kneel*.46-fall*.24+bob+breath*.004-pose.walk*.044-pose.run*.049-pose.push*.039-pose.flinch*.045-pose.inspect*.112;
     const root=joint(identity,[state.x,state.y??0,state.z],0,state.yaw);
-    const torso=joint(root,[shift,hip,0],.023+pose.run*.22-pose.back*.063+pose.push*.24-pose.flinch*.23+pose.inspect*.33,
+    const torso=joint(root,[shift,hip,0],.023+pose.run*.22-pose.back*.063+pose.push*.24-pose.flinch*.23+pose.inspect*.33+(pose.critical??0)*.26+kneel*.12+fall*1.35,
       -Math.sin(phase)*pose.walk*.092+pose.turn*.087,breath*.012+pose.flinch*.175);
-    const head=joint(torso,[0,.566,.025],-.038-pose.run*.17+pose.flinch*.20+pose.inspect*.30-(pose.lookUp??0),
+    const head=joint(torso,[0,.566,.025],-.038-pose.run*.17+pose.flinch*.20+pose.inspect*.30-(pose.lookUp??0)+fall*.08,
       pose.turn*.21+Math.sin(pose.time*1.25)*.038+pose.look,-pose.flinch*.06);
-    drape(mesh,root,hip,pose,outside);
-    legs(mesh,root,hip,shift,pose);
+    const steps=legPose(hip,shift,pose);
+    drape(mesh,root,hip,pose,outside,steps);
+    legs(mesh,root,steps,pose);
     attach(mesh,parts.torso,torso);
     attach(mesh,parts.head,head);
     attach(mesh,parts.cap,joint(head,[0,-.011,0]));
@@ -423,5 +479,5 @@ const Hero = (() => {
     return light;
   }
 
-  return {createMotion,motion,draw};
+  return {createMotion,motion,draw,isCritical:health=>health<=32};
 })();

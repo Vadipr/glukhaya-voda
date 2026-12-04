@@ -28,10 +28,7 @@ const Props = (() => {
   gun.box(0,.090,-.079,.034,.010,.010,frame,11);
   for(const s of [-1,1]) for(const z of [-.085,-.073,-.061,-.049]) gun.box(s*.022,.061,z,.002,.030,.003,edge,11);
 
-  const digits=['111101101101111','010110010010111','111001111100111','111001111001111',
-    '101101111001001','111100111001111','111100111101111','111001001001001','111101111101111','111101111001111'];
-
-  function pistol(mesh,x,y,z,yaw=0,roll=0,pitch=0,ammo) {
+  function pistol(mesh,x,y,z,yaw=0,roll=0,pitch=0) {
     const cy=Math.cos(yaw), sy=Math.sin(yaw), cr=Math.cos(roll), sr=Math.sin(roll), cp=Math.cos(pitch), sp=Math.sin(pitch);
     const a=[cy*cr+sy*sp*sr,cp*sr,-sy*cr+cy*sp*sr];
     const b=[-cy*sr+sy*sp*cr,cp*cr,sy*sr+cy*sp*cr];
@@ -41,25 +38,53 @@ const Props = (() => {
       mesh.data.push(x+a[0]*px+b[0]*py+c[0]*pz,y+a[1]*px+b[1]*py+c[1]*pz,z+a[2]*px+b[2]*py+c[2]*pz,
         a[0]*nx+b[0]*ny+c[0]*nz,a[1]*nx+b[1]*ny+c[1]*nz,a[2]*nx+b[2]*ny+c[2]*nz,r,g,blue,mat);
     }
-    if(Number.isFinite(ammo)) {
-      const at=(u,v,w)=>a.map((value,i)=>[x,y,z][i]+value*u+b[i]*v+c[i]*w);
-      for (const s of [-1,1]) {
-        mesh.face([at(s*.037,.075,-.138),at(s*.037,.104,-.138),
-          at(s*.037,.104,-.022),at(s*.037,.075,-.022)],frame,11);
-      }
-      mesh.face([at(-.037,.075,-.022),at(.037,.075,-.022),at(.037,.104,-.022),at(-.037,.104,-.022)],frame,11);
-      mesh.face([at(-.033,.105,-.134),at(-.033,.105,-.024),at(.033,.105,-.024),at(.033,.105,-.134)],black,11);
-      mesh.face([at(-.033,.038,-.139),at(.033,.038,-.139),at(.033,.104,-.139),at(-.033,.104,-.139)],black,11);
-      const numbers=String(Math.min(99,Math.max(0,ammo))), wide=numbers.length===1;
-      for (let digit=0;digit<numbers.length;digit++) for (let i=0;i<15;i++) {
-        if(digits[Number(numbers[digit])][i]!=='1') continue;
-        const u=(digit*4+i%3-(wide?1:3.5))*(wide?.013:.008), row=Math.floor(i/3), r=wide?.0057:.0035;
-        const ink=ammo?[.65,.83,.47]:[.93,.36,.19], v=.092-row*.011, w=-.042-row*.018;
-        mesh.face([at(u-r,.106,w-.0078),at(u-r,.106,w+.0078),at(u+r,.106,w+.0078),at(u+r,.106,w-.0078)],ink,5);
-        mesh.face([at(u+r,v-.0046,-.140),at(u-r,v-.0046,-.140),at(u-r,v+.0046,-.140),at(u+r,v+.0046,-.140)],ink,5);
-      }
-    }
     return [x+c[0]*.138+b[0]*.056,y+c[1]*.138+b[1]*.056,z+c[2]*.138+b[2]*.056];
+  }
+
+  function ammoBox(mesh,x,y,z,yaw=0) {
+    const cos=Math.cos(yaw), sin=Math.sin(yaw);
+    const at=(u,h,v)=>[x+u*cos+v*sin,y+h,z+v*cos-u*sin];
+    const card=[.54,.35,.17], orange=[.59,.281,.103], ink=[.145,.096,.057], green=[.25,.33,.16];
+    mesh.box(...at(0,.026,0),.233,.052,.133,card,13,yaw);
+    mesh.box(...at(0,.053,0),.225,.006,.132,orange,13,yaw);
+    mesh.box(...at(-.116,.027,0),.004,.044,.126,green,13,yaw);
+    for(const side of [-1,1]) {
+      mesh.box(...at(0,.057,side*.058),.215,.001,.003,ink,8,yaw);
+      mesh.box(...at(side*.106,.057,0),.003,.001,.115,ink,8,yaw);
+    }
+    const letters={A:'010101111101101',M:'101111111101101',O:'111101101101111'};
+    for(const [index,letter] of [...'AMMO'].entries()) for(const [i,pixel] of [...letters[letter]].entries()) {
+      if(pixel==='1') mesh.box(...at(-.063+index*.034+(i%3)*.008,.058,.032-Math.floor(i/3)*.006),
+        .007,.001,.005,ink,8,yaw);
+    }
+    for(const [v,w] of [[-.015,.139],[-.025,.119],[-.036,.145],[-.045,.090]]) {
+      mesh.box(...at(0,.058,v),w,.001,.0019,ink,8,yaw);
+    }
+  }
+
+  function medicalBox(mesh,x,y,z,open) {
+    const white=[.61,.62,.51], rust=[.33,.163,.090], red=[.55,.064,.043];
+    mesh.box(x,y,z,.48,.42,.26,rust,13);
+    mesh.box(x,y,z-.106,.429,.355,.071,white,13);
+    if(open) {
+      mesh.box(x+.349,y,z-.249,.285,.37,.036,white,13,-1.03);
+      mesh.box(x,y,z-.146,.357,.277,.012,[.144,.137,.111],13);
+    } else {
+      mesh.box(x,y,z-.15,.050,.234,.010,red,5);
+      mesh.box(x,y,z-.151,.225,.052,.010,red,5);
+      mesh.box(x-.198,y,z-.154,.031,.087,.027,[.225,.223,.181],4);
+    }
+  }
+
+  function pipe(mesh,grip,axis) {
+    const at=distance=>grip.map((value,i)=>value+axis[i]*distance);
+    mesh.tube(at(-.20),at(.68),.029,.029,steel,9,11,false);
+    for(const end of [-.20,.68]) {
+      const inner=end* .95;
+      mesh.tube(at(inner),at(end),.038,.038,edge,9,11);
+      mesh.tube(at(end),at(end+Math.sign(end)*.001),.023,.023,black,9,9);
+    }
+    for(const collar of [-.159,.607]) mesh.tube(at(collar),at(collar+.022),.035,.035,frame,9,11);
   }
 
   function plan(mesh,x,y,z,yaw=0,pitch=0) {
@@ -169,5 +194,5 @@ const Props = (() => {
     mesh.tube([x+.096,y+.040,z-.066],[x+.104,y+.189,z-.098],.009,.004,steel,6,11);
   }
 
-  return {pistol,plan,memo,fuse,radio,batteries,amplifier};
+  return {pistol,pipe,ammoBox,medicalBox,plan,memo,fuse,radio,batteries,amplifier};
 })();

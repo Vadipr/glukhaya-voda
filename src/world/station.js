@@ -210,16 +210,21 @@ const Station = (() => {
     return m;
   }
 
+  const shopX=x=>15.85+(x-15.85)*1.24;
+  const shopZ=z=>39.30+(z-39.30)*1.43;
+  const shopBounds=([x0,x1,z0,z1])=>[shopX(x0),shopX(x1),shopZ(z0),shopZ(z1)];
+  const shopPoint=([x,y,z])=>[shopX(x),y,shopZ(z)];
+
   const rooms = {
     yard:{name:'Подъездная дорога',bounds:[-6.83,6.83,.75,12.76]},
-    entry:{name:'Главный вход',bounds:[-3.34,3.34,13.43,21.5]},
+    entry:{name:'Главный вход',bounds:[-4.45,4.45,13.43,21.5]},
     a:{name:'Коридор А',bounds:[-15.85,15.85,21.5,25.25]},
     b:{name:'Коридор Б',bounds:[12.30,15.85,25.25,52.4]},
     c:{name:'Коридор С',bounds:[-15.85,-12.30,25.25,52.4]},
-    pump:{name:'Машинный зал',bounds:[2.15,12.30,25.25,35.65]},
-    dining:{name:'Столовая',bounds:[4.12,12.30,35.65,43.6]},
-    store:{name:'Склад',bounds:[15.85,21.98,37.10,41.93]},
-    pharmacy:{name:'Аптека',bounds:[4.50,12.30,43.6,52.4]},
+    pump:{name:'Машинный зал',bounds:[.15,12.30,25.25,35.65]},
+    dining:{name:'Столовая',bounds:[3.55,12.30,35.65,44.60]},
+    store:{name:'Склад',bounds:shopBounds([15.85,21.98,37.10,41.93])},
+    pharmacy:{name:'Аптека',bounds:[3.55,12.30,44.60,56.20]},
     stairs:{name:'Лестница в подвал',bounds:[-12.30,-5.58,42.06,46.47]},
     basement:{name:'Подвал',bounds:[-5.58,3.55,41.25,47.26]}
   };
@@ -241,19 +246,19 @@ const Station = (() => {
     doors.filter(gate=>gate.rooms.includes(key)).flatMap(gate=>gate.rooms.filter(room=>room!==key))
   ]));
   const spot = {
-    desk:{x:-2.47,z:17.16,y:.856}, deskNote:{x:-2.70,z:17.93,y:.862}, journal:{x:-2.85,z:19.79},
-    plan:{x:-2.02,y:.865,z:16.87}, pistol:{x:-2.01,y:.901,z:17.32}, radio:{x:-2.00,y:.896,z:17.82},
-    batteries:{x:5.52,y:.834,z:50.49},
+    desk:{x:-3.12,z:17.16,y:.856}, deskNote:{x:-3.35,z:17.93,y:.862}, journal:{x:-3.73,z:19.79},
+    plan:{x:-2.67,y:.865,z:16.87}, pistol:{x:-2.66,y:.901,z:17.32}, radio:{x:-2.65,y:.896,z:17.82},
+    batteries:{x:5.52,y:.834,z:54.10},
     amplifier:{x:1.04,y:bed+1.38,z:42.05},
     bloodOutside:{x:13.12,y:.027,z:30.46},
-    ammo:{x:7.20,z:42.55,y:.81}, med:{x:5.38,z:50.40,y:.81},
     panel:{x:4.16,z:26.02}, lever:{x:5.30,z:26.05}, engineerNote:{x:5.41,z:34.22,y:.026},
-    pumps:[{x:7.49,y:.88,z:30.55},{x:3.88,y:.88,z:29.24}],
+    pumps:[{x:7.49,y:.88,z:30.55},{x:2.05,y:.88,z:29.24}],
     drain:{x:-6.057,y:bed,z:45.35},
-    carcass:{x:8.61,z:34.90},
-    storeFuse:{x:21.08,z:39.75,y:1.08}, storeFuseReach:{x:20.48,z:39.75,y:1.08},
+    carcass:{x:7.42,z:34.95}, pipe:{x:6.25,y:.049,z:34.56},
+    storeFuse:{x:shopX(21.08),z:shopZ(39.75),y:1.08}, storeFuseReach:{x:shopX(20.48),z:shopZ(39.75),y:1.08},
     water:{x:-11.79,z:steps.z}, exit:{x:2.91,z:44.81},
-    first:{x:8.91,z:33.88,yaw:-.29}, second:{x:-14.30,z:37.42,yaw:3.05},
+    first:{x:7.64,z:34.21,yaw:-.29,patrol:[[7.64,34.21],[9.65,34.12],[10.23,32.20],[10.23,29.4],[9.91,33.48]]},
+    second:{x:-14.30,z:37.42,yaw:3.05,patrol:[[-14.30,37.42],[-14.19,32.35],[-13.55,27.75],[-13.46,39.43],[-14.30,46.94]]},
     ceiling:[
       {x:14.42,z:44.95,yaw:Math.PI,patrol:[[14.42,44.95],[13.88,46.84]]},
       {x:.21,z:44.16,yaw:-Math.PI/2,patrol:[[.21,44.16],[-2.25,44.33]]}
@@ -265,15 +270,28 @@ const Station = (() => {
     chair:[18.27,19.02,40.31,41.02],
     strip:[21.42,2.38,39.44], deskLight:[17.19,1.43,41.27]
   };
+  const medicalBoxes=[
+    {id:'pharmacy',area:'pharmacy',x:11.0,y:1.37,z:55.97,reachZ:55.37},
+    {id:'hall',area:'c',x:-14.28,y:1.36,z:52.17,reachZ:51.57}
+  ];
+  const ammoCaches=[
+    {id:'entry',area:'entry',group:0,x:3.40,y:1.04,z:19.2,reach:[2.85,19.2]},
+    {id:'dining',area:'dining',group:0,x:5.25,y:.82,z:42.35,reach:[6.14,42.35]},
+    {id:'pump',area:'pump',group:1,x:1.0,y:.43,z:33.92,reach:[1.71,33.92]},
+    {id:'store',area:'store',group:1,x:shopX(20.97),y:.288,z:shopZ(38.95),reach:[shopX(20.44),shopZ(38.95)]},
+    {id:'pharmacy',area:'pharmacy',group:2,x:8.61,y:1.112,z:55.53,reach:[8.61,55.10]},
+    {id:'hall',area:'c',group:2,x:-15.25,y:.42,z:39.63,reach:[-14.56,39.63]},
+    {id:'basement',area:'basement',group:2,x:2.25,y:bed+.40,z:46.58,reach:[2.25,45.92]}
+  ];
   const obstacles = [
     [4.23,6.04,8.74,9.96],[-5.08,-4.71,8.22,8.58],[-6.19,-5.43,10.63,11.39],
-    [-3.34,-1.80,16.08,18.26],[2.79,3.34,18.16,20.56],
-    [6.43,8.56,28.92,32.19],[2.89,4.87,28.0,30.50],[8.04,9.28,34.67,35.30],
+    [-3.99,-2.45,16.08,18.26],[3.60,4.15,18.16,20.56],
+    [6.43,8.56,28.92,32.19],[1.04,3.06,28.0,30.50],[6.83,8.16,34.66,35.38],
     [6.71,6.98,32.13,33.18],
-    [4.12,4.79,39.16,40.90],[6.58,7.83,41.96,43.45],[6.63,8.35,37.28,38.39],
-    [4.50,5.79,50.2,50.67],[6.9,10.65,51.57,52.4],[4.50,5.01,46.20,48.65],
+    [3.56,4.23,39.16,40.90],[4.62,5.88,41.76,43.02],[4.33,6.03,36.95,38.05],
+    [4.50,5.83,53.79,54.32],[6.9,10.65,55.42,56.15],[3.57,4.08,46.20,48.65],
     [-15.85,-15.10,34.1,35.17],
-    workshop.bench,workshop.locker,workshop.crate,workshop.desk,workshop.chair,
+    ...[workshop.bench,workshop.locker,workshop.crate,workshop.desk,workshop.chair].map(shopBounds),
     [-3.02,-.58,46.16,47.25],[.38,1.56,41.25,42.49]
   ];
   const bounds = Object.values(rooms).map(room=>room.bounds);
@@ -301,14 +319,14 @@ const Station = (() => {
 
   const wallCollisions = Object.keys(rooms).filter(key=>key!=='yard').flatMap(key=>edges(key).flatMap(edge=>
     parts(key,edge).segments.map(([a,b])=>edge.axis==='x' ? [edge.at-.095,edge.at+.095,a,b] : [a,b,edge.at-.095,edge.at+.095])));
-  const highFixtures = [[2.77,3.38,18.16,20.56],[4.49,4.96,46.24,48.69],
-    workshop.locker];
+  const highFixtures = [[3.58,4.19,18.16,20.56],[3.56,4.03,46.24,48.69],
+    shopBounds(workshop.locker)];
   const cameraObstacles=[
     [-4.99,-4.81,8.31,8.49,0,4.43], [6.71,6.98,32.13,33.18,0,2.13],
     [4.23,6.04,8.74,9.96,0,1.15], [.82,.99,11.84,13.07,0,2.24],
-    [21.64,21.96,37.55,41.39,1.05,2.51],[21.03,21.96,37.48,41.43,2.46,3.14]
+    [...shopBounds([21.64,21.96,37.55,41.39]),1.05,2.51],[...shopBounds([21.03,21.96,37.48,41.43]),2.46,3.14]
   ];
- 
+
   function isClear(x,z,radius) {
     for(const [dx,dz] of [[-radius,0],[radius,0],[0,-radius],[0,radius]]) {
       if(!walking.some(([a,b,c,d])=>x+dx>=a && x+dx<=b && z+dz>=c && z+dz<=d)) return false;
@@ -317,7 +335,7 @@ const Station = (() => {
     return !obstacles.some(blocked)&&!wallCollisions.some(blocked);
   }
 
-  function cameraClear(x,y,z) {
+  function cameraClear(x,y,z,movingGate=null) {
     if(!walking.some(([a,b,c,d])=>x>=a&&x<=b&&z>=c&&z<=d)) return false;
     const radius=.105;
     const inside=([a,b,c,d])=>x>a-radius&&x<b+radius&&z>c-radius&&z<d+radius;
@@ -325,11 +343,40 @@ const Station = (() => {
     if(cameraObstacles.some(box=>y>box[4]-.11&&y<box[5]+.11&&inside(box))) return false;
     // At shoulder height a door lintel remains a solid part of the shell.
     return !doors.some(gate=>{
+      if(gate===movingGate) return false;
       const along=gate.axis==='x'?z:x, across=gate.axis==='x'?x:z;
       const localY=y-(gate.y??0), buffer=localY>=2.12?.16:.085;
       return Math.abs(across-gate.at)<buffer && along>gate.from-.12 && along<gate.to+.12 &&
         (!gate.open||localY>2.08);
     });
+  }
+
+  const cinemaSolids=[
+    [-3.99,-2.45,16.08,18.26,0,.92],
+    [6.43,8.56,28.92,32.19,0,1.66],[1.04,3.06,28,30.50,0,1.66],
+    [6.83,8.2,34.60,35.38,0,.39],[3.36,5.51,25.25,25.78,.76,2.09],
+    [4.33,6.03,36.95,38.05,0,.96],[4.62,5.88,41.76,43.02,0,.96],
+    [4.50,5.83,53.79,54.32,0,.95],[6.91,10.64,55.42,56.15,0,2.47],
+    ...[workshop.bench,workshop.desk,workshop.chair].map((bounds,i)=>[...shopBounds(bounds),0,[1.34,1.67,1.17][i]])
+  ];
+
+  function cinemaClear(point,door) {
+    const [x,y,z]=point;
+    const radius=.14;
+    if(!cameraClear(x,y,z,door?.gate)||y<heightAt(x,z)+radius||
+      (areaAt(x,z)!=='yard'&&y>ceilingAt(x,z)-radius)) return false;
+    if(cinemaSolids.some(([a,b,c,d,low,high])=>
+      x>a-radius&&x<b+radius&&z>c-radius&&z<d+radius&&y>low-radius&&y<high+radius)) return false;
+    if(!door) return true;
+    const {gate,opening,sign}=door, localY=y-(gate.y??0);
+    const across=gate.axis==='x'?x:z, along=gate.axis==='x'?z:x;
+    if(localY>=2.07&&Math.abs(across-gate.at)<.27) return false;
+    if(localY<-.14||localY>2.31) return true;
+    const turn=opening*sign*1.38;
+    const length=gate.to-gate.from;
+    const u=(along-gate.from)*Math.cos(turn)+(across-gate.at)*Math.sin(turn);
+    const v=(across-gate.at)*Math.cos(turn)-(along-gate.from)*Math.sin(turn);
+    return u<-.15||u>length+.15||Math.abs(v)>.22;
   }
 
   function areaAt(x,z) {
@@ -339,9 +386,9 @@ const Station = (() => {
     if(x>=12.30) return x>15.85?'store':'b';
     if(x<=-12.30) return 'c';
     if(x< -5.58) return 'stairs';
-    if(x<2.15||x<3.55&&z>=41.25) return z>=41.25?'basement':'pump';
+    if(x<3.55&&z>=41.25&&z<=47.26) return 'basement';
     if(z<35.65) return 'pump';
-    return z<43.60 ? 'dining' : 'pharmacy';
+    return z<44.60?'dining':'pharmacy';
   }
 
   function heightAt(x,z) {
@@ -371,14 +418,14 @@ const Station = (() => {
     c:makeShot('c',[-18.7,13.55,38.9],[-13.94,.0,38.9],64,[-14,2.5,43.7],[.49,.62,.48],[-14.3,1.1,25.6]),
     pump:makeShot('pump',[14.75,6.40,29.52],[7.20,.37,30.48],60,[8.78,3.22,32.5],[.76,.49,.27],[11.74,1.0,30.44],[.65,.031,0,.47]),
     dining:makeShot('dining',[13.33,5.82,34.80],[8.22,.38,39.65],60,[8.7,3.08,40.6],[.81,.55,.30],[12.15,1.0,39.25]),
-    store:makeShot('store',[15.12,4.98,36.94],[19.95,1.27,39.40],60,workshop.strip,[.54,.60,.49],[16.27,1.0,39.23],[.76,.020,0,.50]),
+    store:makeShot('store',[15.12,4.98,36.94],[19.95,1.27,39.40],60,shopPoint(workshop.strip),[.54,.60,.49],[16.27,1.0,39.23],[.76,.020,0,.50]),
     pharmacy:makeShot('pharmacy',[13.46,5.78,42.54],[8.34,.40,47.88],60,[8.21,3.08,48.3],[.62,.76,.62],[12.17,1.0,48.18]),
     stairs:makeShot('stairs',[-12.17,2.04,43.48],[-8.75,-.53,44.38],59,[-9.34,2.41,44.26],[.61,.62,.44],[-12.17,1.0,44.25]),
     basement:makeShot('basement',[-5.35,.93,43.54],[-.83,-.80,44.32],62,[-2.25,.84,44.82],[.52,.62,.52],[-5.51,-.40,44.31])
   };
   const shotAt=(x,z)=>shots[areaAt(x,z)];
 
-  const plaque={entry:'ВХОД',a:'КОРИДОР А',b:'КОРИДОР Б',c:'КОРИДОР С',pump:'МАШИННЫЙ ЗАЛ',
+  const plaque={entry:'ВХОД',pump:'МАШИННЫЙ ЗАЛ',
     dining:'СТОЛОВАЯ',store:'СКЛАД',pharmacy:'АПТЕКА',stairs:'ЛЕСТНИЦА',basement:'ПОДВАЛ',yard:'ВЫХОД'};
 
   function gatePoint(gate,along,across,y) {
@@ -420,7 +467,7 @@ const Station = (() => {
 
   function gateSign(mesh,gate,key) {
     const other=gate.rooms.find(room=>room!==key);
-    if(!other) return;
+    if(!plaque[other]) return;
     const bounds=rooms[key].bounds;
     const towards=gate.axis==='x'?(gate.at===bounds[0]?1:-1):(gate.at===bounds[2]?1:-1);
     const sill=gate.y??0, middle=(gate.from+gate.to)/2;
@@ -492,6 +539,17 @@ const Station = (() => {
         put((a+b)/2,bottom+height/2,edge.at,b-a,height,.19,paint.wall);
         if(key==='store'&&height>1) {
           put((a+b)/2,bottom+.62,edge.at,b-a,1.24,.206,[.17,.239,.205],13);
+          const side=edge.at===start?1:-1;
+          const patina=edge.at+side*.109;
+          for(let i=0;i<Math.floor((b-a)*10);i++) {
+            const u=a+.08+random()*Math.max(0,b-a-.16);
+            const y=bottom+.18+random()*2.58;
+            const width=.022+random()*.14, tall=.035+random()*.29;
+            const color=y<1.27?(i%3?paint.rust:[.30,.32,.27]):(i%3?[.29,.275,.205]:[.43,.414,.326]);
+            const p=(u,y,v)=>along?[v,y,u]:[u,y,v];
+            const flake=[p(u,y,patina),p(u+width,y+tall*.12,patina),p(u+width*.73,y+tall,patina),p(u-width*.25,y+tall*.72,patina)];
+            m.face((along?-side:side)>0?flake:flake.reverse(),color,13);
+          }
         } else {
           put((a+b)/2,bottom+.24,edge.at,b-a,.42,.216,paint.rust,4);
           if(height>1) put((a+b)/2,bottom+.49,edge.at,b-a,.068,.223,paint.iron,4);
@@ -527,20 +585,20 @@ const Station = (() => {
     const m=new Mesh();
     ground('entry',m);
     fixture(m,.62,3.17,17.1,1.21);
-    m.box(-2.61,.77,17.15,1.50,.165,2.25,paint.wood,8);
-    for(const z of [16.17,18.14]) m.box(-2.66,.35,z,1.23,.70,.14,paint.iron,4);
-    m.box(-2.98,1.007,16.63,.43,.30,.40,paint.iron,4);
-    m.box(-2.744,1.04,16.63,.036,.105,.27,paint.black);
-    m.box(3.12,1.10,19.36,.52,2.20,2.31,paint.teal,4);
+    m.box(-3.26,.77,17.15,1.50,.165,2.25,paint.wood,8);
+    for(const z of [16.17,18.14]) m.box(-3.31,.35,z,1.23,.70,.14,paint.iron,4);
+    m.box(-3.63,1.007,16.63,.43,.30,.40,paint.iron,4);
+    m.box(-3.394,1.04,16.63,.036,.105,.27,paint.black);
+    m.box(3.93,1.10,19.36,.52,2.20,2.31,paint.teal,4);
     for(let i=0;i<4;i++) {
       const z=18.50+i*.56;
-      m.box(2.84,1.13,z,.039,2.13,.51,paint.metal,4);
-      for(const y of [1.71,1.78,1.85]) m.box(2.814,y,z,.018,.024,.30,paint.black);
-      m.box(2.81,1.08,z+.13,.066,.09,.04,paint.ochre,4);
+      m.box(3.65,1.13,z,.039,2.13,.51,paint.metal,4);
+      for(const y of [1.71,1.78,1.85]) m.box(3.624,y,z,.018,.024,.30,paint.black);
+      m.box(3.62,1.08,z+.13,.066,.09,.04,paint.ochre,4);
     }
-    m.box(-3.23,1.53,19.80,.10,.47,.54,paint.iron,4);
-    m.box(-3.17,1.58,19.80,.03,.27,.31,paint.ochre,5);
-    m.box(-3.15,1.64,19.80,.018,.052,.095,paint.amber,5);
+    m.box(-4.33,1.53,19.80,.10,.47,.54,paint.iron,4);
+    m.box(-4.27,1.58,19.80,.03,.27,.31,paint.ochre,5);
+    m.box(-4.25,1.64,19.80,.018,.052,.095,paint.amber,5);
     return m;
   }
 
@@ -549,10 +607,6 @@ const Station = (() => {
     ground(key,m,[.32,.333,.303]);
     if(key==='a') {
       m.floor(0,.01,23.36,b-a,.075,[.47,.40,.25],4);
-      for(const x of [-11.2,-4.8,4.8,11.2]) {
-        fixture(m,x,2.68,24.5,.84);
-        m.box(x,2.63,25.11,.96,.20,.14,paint.ochre,4);
-      }
       for(const offset of [2.28,2.54]) {
         m.tube([-12.0,offset,25.065],[12.05,offset,25.065],.056,.056,paint.rust,7,4);
       }
@@ -573,7 +627,6 @@ const Station = (() => {
       }
     }
     for(const z of [27.6,33.2,39,45.2,51]) {
-      fixture(m,middle,3.10,z,.73);
       m.floor(middle,.013,z-.21,1.23,.049,paint.ochre,4);
     }
     if(key==='b') {
@@ -625,7 +678,7 @@ const Station = (() => {
     m.floor(14.03,-.013,30.45,3.46,10.37,[.192,.21,.172],2);
     m.floor(9.70,.013,30.56,1.13,8.54,paint.iron,8);
     pumpMachine(m,7.49,30.55,2.81);
-    pumpMachine(m,3.88,29.24,2.35);
+    pumpMachine(m,2.05,29.24,2.35);
     m.box(6.845,1.01,32.65,.18,2.02,1.05,paint.iron,4);
     for (const z of [32.15,33.15]) m.box(6.845,1.05,z,.26,2.1,.12,paint.rust,4);
     for (const y of [.28,.69,1.09,1.50,1.89]) m.box(6.845,y,32.65,.205,.048,1.08,paint.rust,4);
@@ -649,7 +702,7 @@ const Station = (() => {
     for(const x of [3.74,4.18,4.60]) m.tube([x,.08,25.52],[x,.93,25.52],.036,.036,paint.rust,7,4);
     carcass(m);
     blood(m,[[12.30,30.43,.17],[11.62,30.48,.23],[11.14,31.12,.18],[10.81,31.66,.25],
-      [10.28,32.27,.20],[9.93,32.84,.32],[9.53,33.57,.32],[9.14,34.19,.25],[8.65,34.79,.39]]);
+      [10.54,32.27,.20],[10.16,33.18,.32],[9.36,33.76,.32],[8.38,34.25,.25],[7.51,34.80,.39]]);
     return m;
   }
 
@@ -709,14 +762,14 @@ const Station = (() => {
   function dining() {
     const m=new Mesh();
     ground('dining',m,[.381,.364,.294]);
-    table(m,7.48,37.83,1.68,1.09);
-    table(m,7.21,42.55,1.25,1.17);
+    table(m,5.18,37.50,1.68,1.09);
+    table(m,5.25,42.35,1.25,1.17);
     fixture(m,8.71,3.10,40.61,1.18);
-    m.box(4.45,.81,40.0,.62,1.63,1.73,paint.teal,4);
-    m.box(4.785,1.12,40.02,.051,.23,.41,paint.iron,4);
-    for(const z of [39.91,40.02,40.13]) m.box(4.818,1.12,z,.026,.067,.053,paint.ochre,5);
-    m.tube([7.24,.816,38.129],[7.24,.837,38.129],.150,.150,paint.metal,9,4);
-    m.box(7.92,.887,37.78,.116,.156,.118,paint.teal,4,.22);
+    m.box(3.89,.81,40.0,.62,1.63,1.73,paint.teal,4);
+    m.box(4.225,1.12,40.02,.051,.23,.41,paint.iron,4);
+    for(const z of [39.91,40.02,40.13]) m.box(4.258,1.12,z,.026,.067,.053,paint.ochre,5);
+    m.tube([4.94,.816,37.799],[4.94,.837,37.799],.150,.150,paint.metal,9,4);
+    m.box(5.62,.887,37.45,.116,.156,.118,paint.teal,4,.22);
     return m;
   }
 
@@ -724,33 +777,32 @@ const Station = (() => {
     const m=new Mesh();
     ground('pharmacy',m,[.355,.385,.341]);
     fixture(m,8.21,3.11,48.27,1.24);
-    table(m,5.17,50.43,1.29,.50);
-    m.box(4.72,1.25,47.47,.43,2.48,2.4,paint.teal,4);
+    table(m,5.17,54.04,1.29,.50);
+    m.box(3.79,1.25,47.47,.43,2.48,2.4,paint.teal,4);
     for(const y of [.49,1.07,1.65,2.22]) {
-      m.box(8.76,y,51.95,3.66,.079,.67,paint.rust,4);
+      m.box(8.76,y,55.80,3.66,.079,.67,paint.rust,4);
       for(const [i,x] of [7.28,8.12,9.12,10].entries()) {
-        m.box(x,y+.13,51.96,.21+i*.02,.18,.37, i%2 ? paint.white : paint.teal,4,i*.1);
+        m.box(x,y+.13,55.81,.21+i*.02,.18,.37, i%2 ? paint.white : paint.teal,4,i*.1);
       }
     }
-    for(const x of [6.97,10.52]) m.box(x,1.24,51.96,.091,2.48,.64,paint.iron,4);
-    m.box(11.57,1.39,52.26,.69,.56,.068,paint.white,4);
-    m.box(11.57,1.39,52.222,.108,.39,.019,paint.red,5);
-    m.box(11.57,1.39,52.219,.36,.106,.019,paint.red,5);
-    m.box(4.92,1.457,49.18,.042,.51,.68,paint.wood,4);
-    m.box(4.949,1.47,49.20,.014,.354,.48,paint.paper,5);
+    for(const x of [6.97,10.52]) m.box(x,1.24,55.81,.091,2.48,.64,paint.iron,4);
+
+    m.box(3.99,1.457,49.18,.042,.51,.68,paint.wood,4);
+    m.box(4.019,1.47,49.20,.014,.354,.48,paint.paper,5);
     return m;
   }
 
   function store() {
     const m=new Mesh();
-    const [left,right,near,far]=rooms.store.bounds;
-    const iron=[.32,.36,.33], steel=[.48,.53,.49], wood=[.29,.214,.143], trim=[.22,.16,.107];
+    ground('store',m,[.14,.122,.102]);
+    const first=m.data.length;
+    const [left,right,near,far]=[15.85,21.98,37.10,41.93];
+    const iron=[.29,.299,.267], steel=[.40,.41,.359], wood=[.25,.188,.132], trim=[.17,.119,.087];
     const boards=[[.32,.237,.16],[.27,.20,.14],[.35,.27,.19],[.24,.185,.135]];
     const furniture=(bounds,y,height,color,material=8)=>{
       const [x0,x1,z0,z1]=bounds;
       m.box((x0+x1)/2,y,(z0+z1)/2,x1-x0,height,z1-z0,color,material);
     };
-    ground('store',m,[.17,.145,.111]);
     for(let i=0,x=left+.13;x<right;x+=.245,i++) {
       const seam=near+1.18+(i%6)*.49;
       const width=Math.min(.235,(right-x)*2);
@@ -857,6 +909,24 @@ const Station = (() => {
     m.tube([lx,1.64,lz+.23],[lx,ly+.23,lz],.020,.029,iron,7,4);
     m.tube([lx,ly+.20,lz],[lx,ly+.035,lz],.052,.166,[.31,.266,.17],11,4,false);
     m.tube([lx,ly+.037,lz],[lx,ly+.025,lz],.169,.168,iron,11,4,false);
+    // Flaked enamel at the locker seams and water stains on the floorboards.
+    for(let i=0;i<92;i++) {
+      const x=16.33+random()*1.50, y=.10+random()*2.38;
+      m.box(x,y,38.078,.015+random()*.071,.012+random()*.124,.008,i%3?paint.rust:paint.iron,13);
+    }
+    for(let i=0;i<70;i++) {
+      const x=16.02+random()*5.65, z=37.23+random()*4.47;
+      m.floor(x,.015,z,.018+random()*.095,.05+random()*.23,i%3?[.12,.098,.077]:[.30,.202,.13],13);
+    }
+    for(let i=first;i<m.data.length;i+=10) {
+      m.data[i]=shopX(m.data[i]);
+      m.data[i+2]=shopZ(m.data[i+2]);
+      const nx=m.data[i+3]/1.24, ny=m.data[i+4], nz=m.data[i+5]/1.43;
+      const length=Math.hypot(nx,ny,nz)||1;
+      m.data[i+3]=nx/length;
+      m.data[i+4]=ny/length;
+      m.data[i+5]=nz/length;
+    }
     return m;
   }
 
@@ -992,7 +1062,7 @@ const Station = (() => {
   const lights={
     entry:[[.4,3.11,17.14]],a:[[-11.2,3.13,23.41],[-4.8,3.13,23.41],[4.8,3.13,23.41],[11.2,3.13,23.41]],
     b:[27.65,33.2,39,45.2,51].map(z=>[14.06,3.12,z]),c:[27.65,33.2,39,45.2,51].map(z=>[-14.06,3.12,z]),
-    pump:[[5.40,3.32,26.35],[8.77,3.32,32.48]],dining:[[8.7,3.03,40.5]],store:[workshop.strip],
+    pump:[[5.40,3.32,26.35],[8.77,3.32,32.48]],dining:[[8.7,3.03,40.5]],store:[shopPoint(workshop.strip)],
     pharmacy:[[8.21,3.10,48.2]],stairs:[[-10.93,2.88,44.25],[-7.13,2.88,44.25]],basement:[[-2.81,.94,44.23],[1.87,.94,44.82]]
   };
 
@@ -1004,7 +1074,7 @@ const Station = (() => {
     const [ambient,fog,,spill]=shot.atmosphere;
     const colors=[[.91,.91,.74],[.85,.94,.87]];
     const tint=colors[shot.area==='store'||shot.area==='basement'?1:0];
-    const fill=shot.area==='store'?{fillLamp:workshop.deskLight,fillColor:[1.22,.72,.30].map(value=>value*amount)}:{};
+    const fill=shot.area==='store'?{fillLamp:shopPoint(workshop.deskLight),fillColor:[1.22,.72,.30].map(value=>value*amount)}:{};
     return {...shot,...fill,lamp:lamp.map((value,i)=>value*amount+shot.lamp[i]*(1-amount)),
       lampColor:tint.map((value,i)=>value*amount+shot.lampColor[i]*(1-amount)*(shot.inspection?1:0)),
       atmosphere:[ambient*(.26+.89*amount),fog*.69,0,spill*(.12+.55*amount)],
@@ -1014,13 +1084,21 @@ const Station = (() => {
   function build() {
     const props={yard:exterior(),entry:entry(),a:hallway('a'),b:hallway('b'),c:hallway('c'),pump:pump(),dining:dining(),
       store:store(),pharmacy:pharmacy(),stairs:stairs(),basement:basement()};
+    for(const cache of ammoCaches) {
+      if(!['pump','hall','basement','entry'].includes(cache.id)) continue;
+      const {x,y,z}=cache, mesh=props[cache.area];
+      const width=cache.id==='entry'?.33:.57, depth=.49;
+      mesh.box(x,y-.05,z,width,.09,depth,paint.rust,4);
+      for(const side of [-1,1]) mesh.box(x+side*width*.47,y-.12,z,.051,.23,depth,paint.iron,4);
+      mesh.box(x,y-.13,z+depth*.45,width,.21,.057,paint.iron,4);
+    }
     return Object.fromEntries(Object.keys(props).map(key=>{
       const power=new Mesh();
       if(key==='store') {
-        const [x,y,z]=workshop.strip, [lx,ly,lz]=workshop.deskLight;
+        const [x,y,z]=shopPoint(workshop.strip), [lx,ly,lz]=shopPoint(workshop.deskLight);
         power.box(x,y-.020,z,.141,.029,1.52,[.68,.90,.86],5);
         power.tube([lx,ly+.026,lz],[lx,ly+.009,lz],.139,.120,[1,.69,.32],10,5);
-      } else {
+      } else if(!['a','b','c'].includes(key)) {
         for(const [x,y,z] of lights[key]??[]) {
           power.box(x,y+.039,z,1.18,.093,.23,paint.iron,4);
           power.box(x,y-.022,z,1.03,.047,.142,[.79,.86,.73],5);
@@ -1042,6 +1120,6 @@ const Station = (() => {
     return meshes;
   }
 
-  return {shots,shotAt,build,visible,poweredShot,isClear,cameraClear,heightAt,ceilingAt,areaAt,flooded,water,pumpControls,pumpMotion,
-    gatePoint,gateHit,gateModel,rooms,doors,adjacent,spot,steps};
+  return {shots,shotAt,build,visible,poweredShot,isClear,cameraClear,cinemaClear,heightAt,ceilingAt,areaAt,flooded,water,pumpControls,pumpMotion,
+    gatePoint,gateHit,gateModel,rooms,doors,adjacent,spot,steps,medicalBoxes,ammoCaches};
 })();

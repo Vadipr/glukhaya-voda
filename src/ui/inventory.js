@@ -5,6 +5,7 @@ const Inventory = (() => {
   const steel=[.38,.43,.42], painted=[.19,.28,.27], rust=[.51,.25,.16];
   const dark=[.12,.15,.15];
   const makers={
+    pipe(mesh) { Props.pipe(mesh,[0,0,0],[0,0,1]); },
     pistol(mesh) { Props.pistol(mesh,0,0,0); },
     light(mesh) {
       mesh.tube([0,0,-.099],[0,0,.068],.026,.028,dark,10,11);
@@ -15,20 +16,14 @@ const Inventory = (() => {
       mesh.box(0,.026,-.008,.021,.015,.035,rust,11);
     },
     radio(mesh) { Props.radio(mesh,0,0,0); },
+    'radio-open'(mesh) { Props.radio(mesh,0,0,0,0,0,0,1); },
+    'radio-loaded'(mesh) { Props.radio(mesh,0,0,0,0,0,0,1,true); },
     batteries(mesh) { Props.batteries(mesh,0,0,0); },
     plan(mesh) {
       Props.plan(mesh,0,.018,0);
       mesh.box(-.006,.005,.006,.374,.019,.259,[.44,.41,.30],9,.036);
     },
-    ammo(mesh) {
-      mesh.box(0,-.016,0,.172,.074,.119,[.35,.245,.16],5);
-      mesh.box(0,.024,0,.178,.018,.125,rust,11);
-      mesh.box(0,-.013,.061,.142,.046,.006,[.62,.50,.29],5);
-      for(const x of [-.043,.0,.043]) {
-        mesh.tube([x,.032,.026],[x,.052,.026],.010,.010,[.61,.48,.28],7,11);
-        mesh.tube([x,.052,.026],[x,.062,.026],.010,.004,steel,7,11);
-      }
-    },
+    ammo(mesh) { Props.ammoBox(mesh,0,-.026,0); },
     med(mesh) {
       mesh.box(0,-.007,0,.209,.113,.154,[.61,.65,.58],11);
       mesh.box(0,-.012,0,.215,.014,.160,dark,11);
@@ -41,7 +36,7 @@ const Inventory = (() => {
     'engineer-note'(mesh) { Props.memo(mesh,0,0,0,.219,.274); },
     amplifier(mesh) { Props.amplifier(mesh,0,0,0); }
   };
-  const angles={pistol:[1.22,.29],light:[1.04,.36],radio:[.63,.18],plan:[-.35,1.14],
+  const angles={pipe:[1.02,.52],pistol:[1.22,.29],light:[1.04,.36],radio:[.63,.18],plan:[-.35,1.14],
     ammo:[.62,.49],med:[.57,.78],fuse:[.62,.35],note:[.24,1.17],batteries:[.73,.65],
     'engineer-note':[.17,1.16],amplifier:[.49,.62]};
   const models=new Map();
@@ -292,8 +287,8 @@ const Inventory = (() => {
   function condition(health) {
     const block=create('div','kit-condition');
     const monitor=create('div','kit-monitor'), heading=create('div','kit-monitor-label');
-    const level=health>72?'stable':health>32?'hurt':'critical';
-    const value=create('strong',null,health>72?'Стабильно':health>32?'Ранен':'Критическое');
+    const level=health>72?'stable':!Hero.isCritical(health)?'hurt':'critical';
+    const value=create('strong',null,health>72?'Стабильно':!Hero.isCritical(health)?'Ранен':'Критическое');
     const chart=create('canvas','kit-pulse');
     chart.width=820;
     chart.height=130;
@@ -343,14 +338,27 @@ const Inventory = (() => {
     const detail=create('div','kit-detail'), heading=create('h3'), status=create('span','kit-label kit-status');
     const description=create('p','kit-description'), command=create('button','kit-command');
     command.type='button';
+    const cover=create('button','kit-command');
+    cover.type='button';
     heading.id='inventory-item-title';
     inspector.setAttribute('aria-labelledby',heading.id);
-    detail.append(status,heading,description,command);
+    detail.append(status,heading,description,cover,command);
     inspector.append(glass,detail);
     layout.append(left,inspector);
     body.append(layout);
 
-    let active, visible=[], buttons=[];
+    let active, visible=[], buttons=[], coverOpen=false;
+
+    function inspectRadio(open) {
+      coverOpen=open;
+      cover.textContent=open?'Закрыть крышку':'Снять крышку';
+      cover.setAttribute('aria-pressed',String(open));
+      current=model(open?(active.radioLoaded?'radio-loaded':'radio-open'):'radio');
+      [yaw,pitch]=open?[Math.PI-.24,.12]:angles.radio;
+      if(renderer) draw(current,yaw,pitch);
+    }
+
+    cover.addEventListener('click',()=>inspectRadio(!coverOpen));
 
     function select(index,focus) {
       active=visible[index];
@@ -368,7 +376,9 @@ const Inventory = (() => {
       command.disabled=Boolean(active.disabled);
       current=model(active.id);
       [yaw,pitch]=angles[active.id];
-      if(renderer) draw(current,yaw,pitch);
+      cover.hidden=active.id!=='radio'||!renderer;
+      if(active.id==='radio') inspectRadio(false);
+      else if(renderer) draw(current,yaw,pitch);
       if(focus) buttons[index].focus({preventScroll:true});
     }
 
