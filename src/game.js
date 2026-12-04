@@ -20,7 +20,7 @@
   };
   const engineerShot={...Station.shots.pump,eye:[6.44,.88,33.11],at:[5.05,.076,34.01],fov:39,
     lamp:[5.62,1.10,34.08],lampColor:[.69,.55,.37],inspection:true};
-  const encounterCue={name:'Встреча',file:'Industrial horror ambient playlist.mp3',start:0,end:120};
+  const encounterCue={name:'Встреча',file:'assets/audio/music/Industrial horror ambient playlist.mp3',start:0,end:120};
   const wrap = angle => Math.atan2(Math.sin(angle),Math.cos(angle));
   const mix = (a,b,t) => a+(b-a)*t;
   const clamp = (x,lo,hi) => Math.min(hi,Math.max(lo,x));
@@ -43,15 +43,15 @@
     let restoredBuffer, restoredSource, restoredGain, waterClip, waterActive=false, radioTrack, rummageTrack, listener;
     const motors=[], creatureTracks=new Map();
     const clips={
-      fire:{file:'pistol-shot.mp3',volume:.73,count:3},
-      pick:{file:'pickup.mp3',volume:.61,count:2},
-      monsterHurt:{file:'hurt6.wav',volume:.75,count:3},
-      monsterAttack:{file:'gargle11.wav',volume:.67,count:3},
-      monsterDeath:{file:'dying3.wav',volume:.75,count:3},
-      power:{file:'diesel-generator.mp3',volume:.69,count:1},
-      step:{file:'hero-step.wav',volume:.51,count:4},
-      door:{file:'door-open.mp3',volume:.67,count:2},
-      radioTest:{file:'radio-test.wav',volume:.66,count:1}
+      fire:{file:'assets/audio/player/pistol-shot.mp3',volume:.73,count:3},
+      pick:{file:'assets/audio/player/pickup.mp3',volume:.61,count:2},
+      monsterHurt:{file:'assets/audio/monsters/hurt6.wav',volume:.75,count:3},
+      monsterAttack:{file:'assets/audio/monsters/gargle11.wav',volume:.67,count:3},
+      monsterDeath:{file:'assets/audio/monsters/dying3.wav',volume:.75,count:3},
+      power:{file:'assets/audio/environment/diesel-generator.mp3',volume:.69,count:1},
+      step:{file:'assets/audio/player/hero-step.wav',volume:.51,count:4},
+      door:{file:'assets/audio/environment/door-open.mp3',volume:.67,count:2},
+      radioTest:{file:'assets/audio/radio/radio-test.wav',volume:.66,count:1}
     };
 
     function prepareClips() {
@@ -101,12 +101,12 @@
       for(const tracks of creatureTracks.values()) for(const track of Object.values(tracks)) track.audio.pause();
       creatureTracks.clear();
       listener=null;
-      waterClip??=new Audio('Sound_15756.mp3');
+      waterClip??=new Audio('assets/audio/environment/Sound_15756.mp3');
       waterClip.preload='auto';
       waterClip.pause();
       waterActive=false;
-      radioTrack??=makeTrack('walkie-talkie-noise.mp3');
-      rummageTrack??=makeTrack('leonard2.wav');
+      radioTrack??=makeTrack('assets/audio/radio/walkie-talkie-noise.mp3');
+      rummageTrack??=makeTrack('assets/audio/monsters/leonard2.wav');
       for(const track of [radioTrack,rummageTrack]) {
         track.audio.pause();
         track.audio.volume=0;
@@ -265,7 +265,7 @@
       for(const enemy of nearbyEnemies) {
         const base=sourceGain(listener,enemy,1,.25);
         if(base>.009&&!creatureTracks.has(enemy)) creatureTracks.set(enemy,{
-          idle:makeTrack('breathing3.wav'), moving:makeTrack('gargle9.wav')
+          idle:makeTrack('assets/audio/monsters/breathing3.wav'), moving:makeTrack('assets/audio/monsters/gargle9.wav')
         });
       }
       for(const [enemy,tracks] of creatureTracks) {
