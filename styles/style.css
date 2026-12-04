@@ -168,3 +168,26 @@ h2 { font-size: 4.1cqw; letter-spacing:-.04em; line-height: 1; margin:.27em 0 .4
   box-shadow:inset 2px 0 #97614c;
 }
 #overlay[data-view="map"] #panel { width:min(73cqw,1000px); }
+
+/* A low, drifting mist on the title screen; never intercepts menu input. */
+#title { overflow: hidden; }
+#title::before {
+  content: "";
+  position: absolute;
+  inset: 30% -15% -12% 18%;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse at 68% 76%, #aeb8a54d 0%, transparent 58%),
+    radial-gradient(ellipse at 36% 92%, #82968b38 0%, transparent 64%);
+  opacity: .46;
+  transform: translateX(-3%);
+  animation: title-mist-drift 24s ease-in-out infinite alternate;
+}
+#title .cover-content { z-index: 1; }
+@keyframes title-mist-drift {
+  from { transform: translateX(-3%); opacity: .46; }
+  to { transform: translateX(5%); opacity: .76; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #title::before { animation: none; }
+}
