@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101210">
+  <title>Глухая вода</title>
+  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="inventory.css">
+  <script defer src="render.js"></script>
+  <script defer src="props.js"></script>
+  <script defer src="hero.js"></script>
+  <script defer src="creature.js"></script>
+  <script defer src="station.js"></script>
+  <script defer src="camera.js"></script>
+  <script defer src="cinema.js"></script>
+  <script defer src="inventory.js"></script>
+  <script defer src="power-music.js"></script>
+  <script defer src="game.js"></script>
+</head>
+<body>
+  <main id="stage" aria-label="Глухая вода">
+    <canvas id="scene" width="640" height="360" aria-label="Трёхмерная сцена"></canvas>
+    <div id="lens" aria-hidden="true"></div>
+    <div id="damage" aria-hidden="true"></div>
+
+    <section id="title" class="cover" aria-labelledby="game-title">
+      <div class="cover-content">
+        <h1 id="game-title">Глухая<br>вода</h1>
+        <nav id="title-menu" class="cover-menu" aria-label="Главное меню">
+          <button id="start" data-selected="true">New Game</button>
+          <button id="extra" disabled>Extra New Game</button>
+          <button id="continue" disabled>Load</button>
+          <button id="controls">Options</button>
+          <button id="costume" disabled>Extra Costume</button>
+          <button id="exit-game">Exit</button>
+        </nav>
+      </div>
+    </section>
+
+    <section id="hud" hidden aria-label="Игровые индикаторы">
+      <div class="location"><span></span><strong id="location"></strong></div>
+      <div id="notice" role="status" aria-live="polite"></div>
+      <div id="aim-mark" aria-hidden="true" hidden></div>
+      <div id="prompt" hidden><kbd>E</kbd><span></span></div>
+    </section>
+
+    <section id="cinema" aria-label="Катсцена" hidden>
+      <div class="cinema-matte top"></div>
+      <p id="subtitle" aria-live="polite"></p>
+      <div class="cinema-matte bottom"><span><kbd>Esc</kbd> Пропустить</span></div>
+    </section>
+
+    <div id="overlay" hidden>
+      <section id="panel" role="dialog" aria-modal="true" aria-labelledby="panel-title" tabindex="-1">
+        <p id="panel-tag" class="eyebrow"><span></span> <b></b></p>
+        <h2 id="panel-title"></h2>
+        <div id="panel-body"></div>
+        <div id="panel-actions" class="menu"></div>
+      </section>
+    </div>
+    <noscript><p class="startup-error">Включи JavaScript, чтобы начать игру.</p></noscript>
+  </main>
+</body>
+</html>
