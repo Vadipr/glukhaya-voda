@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://dpdiq4teo271v"
+path="res://.godot/imported/Silent Hill 2 OST - Fermata In Mistic Air.mp3-953be08458f5c13c5caf54c073bd0a81.mp3str"
+
+[deps]
+
+source_file="res://Silent Hill 2 OST - Fermata In Mistic Air.mp3"
+dest_files=["res://.godot/imported/Silent Hill 2 OST - Fermata In Mistic Air.mp3-953be08458f5c13c5caf54c073bd0a81.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

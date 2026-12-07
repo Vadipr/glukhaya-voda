@@ -121,18 +121,23 @@ const Props = (() => {
   }
 
   function fuse(mesh,x,y,z,bright=false,burnt=false) {
-    const body=burnt?[.19,.114,.076]:bright?[.83,.77,.53]:[.70,.69,.60], enamel=bright?5:11;
-    mesh.tube([x,y-.090,z],[x,y-.016,z],.022,.028,steel,10,11);
-    for(let i=0;i<5;i++) {
-      const thread=y-.082+i*.012;
-      mesh.tube([x,thread,z],[x,thread+.006,z],.031,.029,edge,10,11);
+    const china=burnt?[.35,.31,.25]:[.83,.80,.72], metal=burnt?[.23,.20,.16]:[.45,.42,.35];
+    const sides=20, enamel=bright?5:11;
+    const ring=(h,r,i)=>[x+r*Math.cos(i*2*Math.PI/sides),y+h,z+r*Math.sin(i*2*Math.PI/sides)];
+    const profile=[[-.091,.011,metal],[-.086,.014,metal],[-.062,.014,china],[-.055,.024,china],[-.041,.034,metal],
+      [-.003,.036,metal],[.003,.040,china],[.021,.042,china],[.047,.048,china],[.071,.048,china],[.078,.044,china],
+      [.078,.021,china],[.073,.017,china],[.057,.015,[.18,.16,.13]]];
+    for(let k=1;k<profile.length;k++){
+      const [a,r]=profile[k-1], [b,q,tint]=profile[k];
+      for(let i=0;i<sides;i++) mesh.face([ring(a,r,i),ring(b,q,i),ring(b,q,i+1),ring(a,r,i+1)],tint,enamel);
     }
-    mesh.tube([x,y-.028,z],[x,y+.036,z],.029,.035,body,10,enamel);
-    mesh.tube([x,y+.009,z],[x,y+.020,z],.035,.037,[.19,.40,.30],10,11);
-    mesh.tube([x,y+.031,z],[x,y+.052,z],.037,.044,body,10,enamel);
-    mesh.tube([x,y+.052,z],[x,y+.078,z],.044,.039,body,10,enamel);
-    mesh.tube([x,y+.079,z],[x,y+.083,z],.016,.013,edge,8,11);
-    mesh.box(x,y+.086,z,.020,.008,.008,[.54,.27,.12],11);
+    mesh.tube([x,y+.055,z],[x,y+.057,z],.015,.015,[.12,.10,.08],sides,11);
+    // One continuous screw thread around the narrow metal sleeve.
+    for(let i=0;i<3*sides;i++){
+      const h=-.042+i*.012/sides, next=h+.012/sides;
+      mesh.face([ring(h,.035,i),ring(h+.003,.038,i),ring(next+.003,.038,i+1),ring(next,.035,i+1)],metal,11);
+      mesh.face([ring(h+.003,.038,i),ring(h+.007,.035,i),ring(next+.007,.035,i+1),ring(next+.003,.038,i+1)],edge,11);
+    }
   }
 
   function makeRadio() {

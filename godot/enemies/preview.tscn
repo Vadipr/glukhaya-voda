@@ -1,0 +1,58 @@
+[gd_scene load_steps=7 format=3]
+
+[ext_resource type="PackedScene" path="res://godot/enemies/listener.tscn" id="1"]
+[ext_resource type="PackedScene" path="res://godot/enemies/crawler.tscn" id="2"]
+[ext_resource type="PackedScene" path="res://godot/enemies/siren.tscn" id="3"]
+
+[sub_resource type="Environment" id="Environment_studio"]
+background_mode = 1
+background_color = Color(0.113, 0.123, 0.12, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.73, 0.75, 0.72, 1)
+ambient_light_energy = 0.65
+reflected_light_source = 1
+
+[sub_resource type="StandardMaterial3D" id="Material_floor"]
+albedo_color = Color(0.055, 0.059, 0.055, 1)
+roughness = 1.0
+
+[sub_resource type="PlaneMesh" id="Mesh_floor"]
+material = SubResource("Material_floor")
+size = Vector2(30, 30)
+
+[node name="EnemyPreview" type="Node3D"]
+
+[node name="World" type="WorldEnvironment" parent="."]
+environment = SubResource("Environment_studio")
+
+[node name="Floor" type="MeshInstance3D" parent="."]
+mesh = SubResource("Mesh_floor")
+
+[node name="Listener" parent="." instance=ExtResource("1")]
+position = Vector3(1.48, 0.0, 0.0)
+rotation = Vector3(0, -0.44, 0)
+
+[node name="Crawler" parent="." instance=ExtResource("2")]
+rotation = Vector3(0, -0.48, 0)
+
+[node name="Siren" parent="." instance=ExtResource("3")]
+position = Vector3(-1.48, 0.0, 0.0)
+rotation = Vector3(0, 0.22, 0)
+
+[node name="Camera" type="Camera3D" parent="."]
+position = Vector3(0, 1.53, -5.3)
+rotation = Vector3(-0.078, 3.141593, 0)
+projection = 1
+size = 2.85
+current = true
+
+[node name="WarmKey" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.79, 2.44, 0)
+light_color = Color(1.0, 0.91, 0.77, 1)
+light_energy = 1.1
+shadow_enabled = true
+
+[node name="ColdRim" type="DirectionalLight3D" parent="."]
+rotation = Vector3(-0.35, -0.55, 0)
+light_color = Color(0.62, 0.77, 0.83, 1)
+light_energy = 0.4

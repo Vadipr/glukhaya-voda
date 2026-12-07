@@ -730,10 +730,17 @@ const Station = (() => {
   function pumpControls(mesh,installed,lever,change=null) {
     for(const x of [3.79,4.16,4.53]) {
       const burnt=x===4.16&&!installed;
-      const color=burnt?[.14,.091,.073]:paint.white;
       if(x===4.16&&change==='empty') continue;
-      mesh.tube([x,1.43,25.707],[x,1.43,25.759],.069,.061,color,10,4);
-      if(burnt) mesh.box(x+.008,1.43,25.764,.023,.032,.006,paint.black,0,.2);
+      const start=mesh.data.length;
+      Props.fuse(mesh,0,0,0,false,burnt);
+      for(let i=start;i<mesh.data.length;i+=10){
+        const [px,py,pz,nx,ny,nz]=mesh.data.slice(i,i+6);
+        mesh.data[i]=x+px;
+        mesh.data[i+1]=1.43-pz;
+        mesh.data[i+2]=25.69+py;
+        mesh.data[i+4]=-nz;
+        mesh.data[i+5]=ny;
+      }
     }
     const end=[5.25-.18+.36*lever,1.15+.16*(1-Math.abs(lever-.5)*2),25.72];
     mesh.tube([5.25,1.03,25.61],end,.032,.031,paint.rust,7,4);
